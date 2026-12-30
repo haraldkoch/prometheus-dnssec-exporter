@@ -9,11 +9,6 @@ on:
         description: Build a snapshot instead of publishing a release
         type: boolean
         required: true
-    secrets:
-      BOT_CLIENT_ID:
-        required: false
-      BOT_APP_PRIVATE_KEY:
-        required: false
 
 jobs:
   build:
@@ -53,11 +48,9 @@ jobs:
           restore-keys: |
             goreleaser-go-
 
+      # GoReleaser itself is pinned in .mise/config.toml.
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
-        with:
-          distribution: goreleaser
-          version: "~> v2"
-          args: release --clean ${{ inputs.snapshot && '--snapshot' || '' }}
+        run: goreleaser release --clean ${SNAPSHOT:+--snapshot}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SNAPSHOT: ${{ inputs.snapshot && 'true' || '' }}

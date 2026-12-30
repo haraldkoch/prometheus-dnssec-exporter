@@ -13,6 +13,9 @@ on:
     branches:
       - main
   merge_group:
+  # Weekly, so that govulncheck reports new vulnerabilities in quiet periods.
+  schedule:
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 concurrency:
