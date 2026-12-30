@@ -1,25 +1,23 @@
-package main
+package exporter
 
 import (
-	"flag"
 	"fmt"
-	"log"
-	"net/http"
-	"os"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/miekg/dns"
-	"github.com/naoina/toml"
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-var addr = flag.String("listen-address", ":9204", "Prometheus metrics port")
-var conf = flag.String("config", "/etc/dnssec-checks", "Configuration file")
-var resolvers = flag.String("resolvers", "8.8.8.8:53,1.1.1.1:53", "Resolvers to use (comma separated)")
-var timeout = flag.Duration("timeout", 10*time.Second, "Timeout for network operations")
+const (
+	namespace = "dnssec"
+	subsystem = "zone"
+
+	resolverLabel = "resolver"
+	zoneLabel     = "zone"
+	recordLabel   = "record"
+	typeLabel     = "type"
+)
 
 type Records struct {
 	Zone   string
@@ -49,43 +47,43 @@ func NewDNSSECExporter(timeout time.Duration, resolvers []string, logger Logger)
 	return &Exporter{
 		records: prometheus.NewGaugeVec(
 			prometheus.GaugeOpts{
-				Namespace: "dnssec",
-				Subsystem: "zone",
+				Namespace: namespace,
+				Subsystem: subsystem,
 				Name:      "record_days_left",
 				Help:      "Number of days the signature will be valid",
 			},
 			[]string{
-				"zone",
-				"record",
-				"type",
+				zoneLabel,
+				recordLabel,
+				typeLabel,
 			},
 		),
 		resolves: prometheus.NewGaugeVec(
 			prometheus.GaugeOpts{
-				Namespace: "dnssec",
-				Subsystem: "zone",
+				Namespace: namespace,
+				Subsystem: subsystem,
 				Name:      "record_resolves",
 				Help:      "Does the record resolve using the specified DNSSEC enabled resolvers",
 			},
 			[]string{
-				"resolver",
-				"zone",
-				"record",
-				"type",
+				resolverLabel,
+				zoneLabel,
+				recordLabel,
+				typeLabel,
 			},
 		),
 		expiry: prometheus.NewGaugeVec(
 			prometheus.GaugeOpts{
-				Namespace: "dnssec",
-				Subsystem: "zone",
+				Namespace: namespace,
+				Subsystem: subsystem,
 				Name:      "record_earliest_rrsig_expiry",
 				Help:      "Earliest expiring RRSIG covering the record on resolver in unixtime",
 			},
 			[]string{
-				"resolver",
-				"zone",
-				"record",
-				"type",
+				resolverLabel,
+				zoneLabel,
+				recordLabel,
+				typeLabel,
 			},
 		),
 		dnsClient: &dns.Client{
@@ -111,13 +109,9 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 
 	for _, rec := range e.Records {
 
-		rec := rec
-
 		// Check the configured resolvers
 
 		for _, resolver := range e.resolvers {
-
-			resolver := resolver
 
 			go func() {
 
@@ -138,7 +132,7 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 				// returns the time until the earliest RRSIG expiration on the
 				// first configured resolver.  This value will be bogus if that
 				// resolver fails to resolve and validate the record.
-				if (resolver == e.resolvers[0]) {
+				if resolver == e.resolvers[0] {
 					e.records.WithLabelValues(
 						rec.Zone, rec.Record, rec.Type,
 					).Set(float64(time.Until(expires)/time.Hour) / 24)
@@ -169,18 +163,18 @@ func (e *Exporter) resolve(zone, record, recordType, resolver string) (resolves 
 	response, _, err := e.dnsClient.Exchange(msg, resolver)
 	if err != nil {
 		e.logger.Printf("error resolving %v %v on %v: %v", hostname(zone, record), recordType, resolver, err)
-		return
+		return false, time.Time{}
 	}
 
-        if ! response.AuthenticatedData {
+	if !response.AuthenticatedData {
 		e.logger.Printf("while resolving for %v: response not authenticated: %v", hostname(zone, record), response)
-        }
-        if response.CheckingDisabled {
+	}
+	if response.CheckingDisabled {
 		e.logger.Printf("while resolving for %v: checking disabled ", hostname(zone, record))
-        }
-        if response.Rcode != dns.RcodeSuccess {
+	}
+	if response.Rcode != dns.RcodeSuccess {
 		e.logger.Printf("while resolving for %v: response code %v", hostname(zone, record), response.Rcode)
-        }
+	}
 
 	resolves = response.AuthenticatedData &&
 		!response.CheckingDisabled &&
@@ -190,13 +184,13 @@ func (e *Exporter) resolve(zone, record, recordType, resolver string) (resolves 
 	for _, rr := range response.Answer {
 		if rrsig, ok := rr.(*dns.RRSIG); ok {
 			sigexp := time.Unix(int64(rrsig.Expiration), 0)
-			if (expires.IsZero() || sigexp.Before(expires) && !sigexp.IsZero()) {
-				expires = sigexp;
+			if expires.IsZero() || sigexp.Before(expires) && !sigexp.IsZero() {
+				expires = sigexp
 			}
 		}
 	}
 
-	return
+	return resolves, expires
 }
 
 func hostname(zone, record string) string {
@@ -206,36 +200,5 @@ func hostname(zone, record string) string {
 	}
 
 	return fmt.Sprintf("%s.%s.", record, zone)
-
-}
-
-func main() {
-
-	flag.Parse()
-
-	f, err := os.Open(*conf)
-	if err != nil {
-		log.Fatalf("couldn't open configuration file: %v", err)
-	}
-
-	logger := log.New(os.Stderr, "", log.LstdFlags)
-
-	r := strings.Split(*resolvers, ",")
-
-	exporter := NewDNSSECExporter(*timeout, r, logger)
-
-	if err := toml.NewDecoder(f).Decode(exporter); err != nil {
-		log.Fatalf("couldn't parse configuration file: %v", err)
-	}
-
-	prometheus.MustRegister(exporter)
-
-	http.Handle("/metrics", promhttp.Handler())
-        http.HandleFunc("/-/healthy", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("Healthy"))
-	})
-
-	log.Fatal(http.ListenAndServe(*addr, nil))
 
 }

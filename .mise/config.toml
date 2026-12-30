@@ -1,0 +1,40 @@
+[tools]
+go = "1.27.5"
+"go:golang.org/x/vuln/cmd/govulncheck" = "v1.11.0"
+golangci-lint = "2.16.0"
+lefthook = "2.3.3"
+"github:oxc-project/oxc" = { version = "0.84.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
+syft = "1.58.0"
+yq = "4.55.1"
+zizmor = "1.33.1"
+
+[tasks.build]
+description = "Build the binary"
+run = "go build -o bin/ ./cmd/prometheus-dnssec-exporter"
+
+[tasks.fmt]
+description = "Run go fmt against code"
+run = "go fmt ./..."
+
+[tasks.vet]
+description = "Run go vet against code"
+run = "go vet ./..."
+
+[tasks.vulncheck]
+description = "Scan for known vulnerabilities with govulncheck"
+run = "govulncheck ./..."
+
+[tasks.test]
+description = "Run tests with coverage"
+run = "go test -race $(go list ./...) -coverprofile cover.out"
+
+[tasks.lint]
+description = "Run golangci-lint"
+run = "golangci-lint run"
+
+[tasks.lint-fix]
+description = "Run golangci-lint with --fix"
+run = "golangci-lint run --fix"
+
+[hooks]
+postinstall = "lefthook install"

@@ -1,5 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["github>haraldkoch/renovate-config"],
-  forkProcessing: "enabled"
+  extends: ["local>haraldkoch/.github:renovate-config"],
+  // This repository is a GitHub fork, which Renovate skips by default.
+  forkProcessing: "enabled",
+  postUpdateOptions: ["gomodTidy", "gomodUpdateImportPaths"],
 }

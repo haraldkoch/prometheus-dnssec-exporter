@@ -4,7 +4,13 @@ Check for validity and expiration in DNSSEC signatures and expose metrics for Pr
 
 ## Installation
 
-    $ go get -u github.com/haraldkoch/prometheus-dnssec-exporter
+Download a binary from [releases](https://github.com/haraldkoch/prometheus-dnssec-exporter/releases), or run the container image with your configuration file mounted:
+
+    $ docker run -d -p 9204:9204 -v /etc/dnssec-checks:/etc/dnssec-checks:ro ghcr.io/haraldkoch/prometheus-dnssec-exporter
+
+To install from source:
+
+    $ go install github.com/haraldkoch/prometheus-dnssec-exporter/cmd/prometheus-dnssec-exporter@latest
 
 ## Usage
 
@@ -91,7 +97,7 @@ Supply a configuration file path with `-config` (optionally, defaults to `/etc/d
 
 ## Prometheus target
 
-Supply a listen address with `-addr` (optionally, defaults to `:9204`), and configure a Prometheus job:
+Supply a listen address with `-listen-address` (optionally, defaults to `:9204`), and configure a Prometheus job:
 
     - job_name: "dnssec"
       scrape_interval: "1m"
@@ -102,3 +108,16 @@ Supply a listen address with `-addr` (optionally, defaults to `:9204`), and conf
 ## Prometheus alert
 
 The real benefit is getting an alert triggered when a signature is nearing expiration or is not longer valid. Check this [sample alert definition](dnssec.rules).
+
+## Development
+
+The toolchain is pinned in `.mise/config.toml`:
+
+    $ mise install      # install pinned tools (also installs lefthook git hooks)
+    $ mise run build    # output in bin/
+    $ mise run lint
+    $ mise run test
+
+To build the container image (`GO_VERSION` is required):
+
+    $ docker build --build-arg GO_VERSION="$(mise config get tools.go)" -t prometheus-dnssec-exporter .

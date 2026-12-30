@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: prometheus-dnssec-exporter
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: prometheus-dnssec-exporter
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      # Report the tag as is, like the container image does. Snapshots keep
+      # .Version, because their .Tag is the previous release.
+      - -s -w -X main.version={{ if .IsSnapshot }}{{ .Version }}{{ else }}{{ .Tag }}{{ end }} -X main.commit={{ .Commit }}
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    main: ./cmd/prometheus-dnssec-exporter
+    binary: prometheus-dnssec-exporter
+
+archives:
+  - id: prometheus-dnssec-exporter
+    ids:
+      - prometheus-dnssec-exporter
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+upx:
+  - enabled: true
+    compress: best
+    lzma: true
+
+checksum:
+  algorithm: sha256
+  split: true
+
+sboms:
+  - artifacts: archive
+    documents:
+      - "{{ .ArtifactName }}.sbom.json"
+
+# release-please creates the GitHub Release with the changelog; goreleaser
+# attaches binaries/sboms/sigs to it.
+release:
+  mode: keep-existing
