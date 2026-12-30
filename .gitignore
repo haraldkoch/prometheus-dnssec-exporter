@@ -1,0 +1,29 @@
+# OS generated files
+.DS_Store*
+.Spotlight-V100
+.Trashes
+._*
+ehthumbs.db
+Thumbs.db
+
+# IDE
+.claude
+.idea
+.private
+.vscode
+
+# Others
+.dev/
+.run/
+bin/
+dist/
+tmp/
+
+# Stray `go build ./cmd/prometheus-dnssec-exporter` output at the repo root
+/prometheus-dnssec-exporter
+
+# Preserve files
+!.gitkeep
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
