@@ -81,9 +81,5 @@ jobs:
     uses: $/.github/workflows/goreleaser.yaml
     permissions:
       contents: write
-      id-token: write
     with:
       snapshot: false
-    secrets:
-      BOT_CLIENT_ID: ${{ secrets.BOT_CLIENT_ID }}
-      BOT_APP_PRIVATE_KEY: ${{ secrets.BOT_APP_PRIVATE_KEY }}

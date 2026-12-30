@@ -15,10 +15,8 @@ concurrency:
 jobs:
   release-please:
     runs-on: ubuntu-26.04
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+    # Everything here uses the app token, not GITHUB_TOKEN.
+    permissions: {}
     steps:
       - name: Generate Token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
