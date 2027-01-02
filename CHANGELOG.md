@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.9](https://github.com/haraldkoch/prometheus-dnssec-exporter/compare/v0.12.8...v0.12.9) (2027-01-02)
+
+
+### Miscellaneous Chores
+
+* **github-action:** update action jdx/mise-action (v5.7.1 → v5.8.0) ([#99](https://github.com/haraldkoch/prometheus-dnssec-exporter/issues/99)) ([3a7c78f](https://github.com/haraldkoch/prometheus-dnssec-exporter/commit/3a7c78f7b2fe5bc0cf7d6eff04f3701e9641b394))
+* **github-action:** update action zizmorcore/zizmor-action (v0.9.2 → v0.10.0) ([#101](https://github.com/haraldkoch/prometheus-dnssec-exporter/issues/101)) ([31942aa](https://github.com/haraldkoch/prometheus-dnssec-exporter/commit/31942aa644bd337afc015010f86d178b1a4b211f))
+* **mise:** update tool github:oxc-project/oxc (0.84.0 → 0.85.0) ([#97](https://github.com/haraldkoch/prometheus-dnssec-exporter/issues/97)) ([8d3487e](https://github.com/haraldkoch/prometheus-dnssec-exporter/commit/8d3487e60f6bb6e0e3be6c9161440751548fe1ab))
+* **mise:** update tool zizmor (1.33.1 → 1.34.0) ([#100](https://github.com/haraldkoch/prometheus-dnssec-exporter/issues/100)) ([600d180](https://github.com/haraldkoch/prometheus-dnssec-exporter/commit/600d1802b1464cca82127e42fce69b70613e6d95))
+
 ## [0.12.8](https://github.com/haraldkoch/prometheus-dnssec-exporter/compare/v0.12.7...v0.12.8) (2026-12-30)
 
 
